@@ -2035,5 +2035,11 @@
   "ui.combo.empty": "沒有相符的項目",
   "ui.combo.use": "使用「{text}」",
   "ui.llm.group_misc": "其他",
-  "ui.llm.tag_free": "免費"
+  "ui.llm.tag_free": "免費",
+  "ui.data.mi_group": "從 MouseInc 匯入",
+  "ui.data.mi_help": "選擇 MouseInc 的設定檔 MouseInc.json，自動轉換手勢、分組、排除名單、邊緣滾輪、觸發角及外觀設定。",
+  "ui.data.mi_pick": "選擇 MouseInc.json 並匯入…",
+  "ui.data.mi_imported": "已匯入 MouseInc 設定：啟用 {enabled} 條、停用 {disabled} 條、排除 {excludes} 個程式",
+  "ui.prefs.autostart_admin": "以系統管理員身分自啟動",
+  "ui.prefs.autostart_admin_help": "使用工作排程器以最高權限開機靜默啟動（無 UAC 視窗），可在工作管理員等管理員視窗中使用手勢。"
 }

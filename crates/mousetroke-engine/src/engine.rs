@@ -1322,12 +1322,12 @@ impl Engine {
         self.overlay.clear_label();
         self.live_label = None;
         self.label_deadline = None;
-        if self.cfg.settings.label.show {
+        let bomb = !rubbing && self.scribble_bomb(x, y);
+        if bomb && self.cfg.settings.label.show {
             let text = mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_GESTURE_TOO_LONG);
             let color = self.cfg.settings.label.color_normal.clone();
             self.show_text(text, &color, Some(TOO_LONG_LABEL));
         }
-        let bomb = !rubbing && self.scribble_bomb(x, y);
         crate::log!("手势过长（超过 {MAX_STROKE_SEGMENTS} 段），已取消{}", if bomb { "，触发涂鸦彩蛋" } else { "" });
     }
 
@@ -1485,6 +1485,14 @@ impl Engine {
                     self.show_text(&text, &color, None);
                 }
             }
+            // 未开箭头时，画的过程中直接显示「未识别」，匹配后立刻换成动作名
+            _ if drawing && !segs.is_empty() && names && !arrows => {
+                let text = mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED).to_string();
+                if self.live_label.as_deref() != Some(text.as_str()) {
+                    let color = self.cfg.settings.label.color_normal.clone();
+                    self.show_text(&text, &color, None);
+                }
+            }
             _ if self.live_label.is_some() => {
                 self.overlay.clear_label();
                 self.live_label = None;
@@ -1503,9 +1511,9 @@ impl Engine {
         self.label_deadline = hold.map(|d| Instant::now() + d);
     }
 
-    /// 结束提示（命中、未识别）停留多久：偏好设置里可调（#204）。
+    /// 结束提示（命中、未识别）停留多久：支持 0ms（松手瞬间消失）。
     fn hit_label(&self) -> Duration {
-        Duration::from_millis(self.cfg.settings.label.hold_ms.clamp(300, 3000) as u64)
+        Duration::from_millis(self.cfg.settings.label.hold_ms.clamp(0, 3000) as u64)
     }
 
     /// 按住左键时按下了能接上手势的键（#204）：立即显示提示，不必等松开左键。
@@ -1557,13 +1565,27 @@ impl Engine {
         if !matched && self.live_label.as_deref() == Some(name) {
             return;
         }
-        let (x, y) = self.last_pos;
-        let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
-        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不忽窄忽宽
-        let showing = self.live_label.is_some() || self.label_deadline.is_some();
-        self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
+        if matched {
+            let hold = self.hit_label();
+            if hold.is_zero() {
+                self.volume = None;
+                self.overlay.clear_label();
+                self.live_label = None;
+                self.label_deadline = None;
+                return;
+            }
+            let (x, y) = self.last_pos;
+            let volume = adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
+            let showing = self.live_label.is_some() || self.label_deadline.is_some();
+            self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
+            self.live_label = Some(name.to_string());
+            self.label_deadline = Some(Instant::now() + hold);
+            self.redraw_hit_label();
+            return;
+        }
+        self.volume = None;
         self.live_label = Some(name.to_string());
-        self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
+        self.label_deadline = None;
         self.redraw_hit_label();
     }
 
@@ -1663,14 +1685,16 @@ impl Engine {
                     self.set_trail_gray(true);
                     self.end_visuals(false);
                     if self.cfg.settings.label.show {
-                        let arrows = if self.cfg.settings.label.arrows { recognizer::arrows(&segs) } else { String::new() };
-                        let text = match arrows {
-                            a if a.is_empty() => mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED).to_string(),
-                            a => mousetroke_core::i18n::tf(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED_ARROWS, &[("arrows", &a)]),
-                        };
-                        let color = self.cfg.settings.label.color_normal.clone();
                         let hold = self.hit_label();
-                        self.show_text(&text, &color, Some(hold));
+                        if !hold.is_zero() {
+                            let arrows = if self.cfg.settings.label.arrows { recognizer::arrows(&segs) } else { String::new() };
+                            let text = match arrows {
+                                a if a.is_empty() => mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED).to_string(),
+                                a => mousetroke_core::i18n::tf(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED_ARROWS, &[("arrows", &a)]),
+                            };
+                            let color = self.cfg.settings.label.color_normal.clone();
+                            self.show_text(&text, &color, Some(hold));
+                        }
                     }
                     return;
                 }

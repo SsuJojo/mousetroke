@@ -336,6 +336,9 @@ pub fn apply_window_op(hwnd: HWND, op: WindowOpKind, _allow_child: bool) {
             WindowOpKind::Close => {
                 let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
             }
+            WindowOpKind::HideToTray => {
+                hide_window_to_tray(hwnd);
+            }
             WindowOpKind::ToggleTopmost => {
                 use mousetroke_core::i18n::{keys, t};
                 let on = !is_topmost(hwnd);
@@ -710,6 +713,13 @@ fn app_exe_matches(requested: &str, running: &str) -> bool {
 }
 
 fn run_app_process(exe: &str, args: &str) -> bool {
+    let base = exe.rsplit(['\\', '/']).next().unwrap_or(exe);
+    if base.eq_ignore_ascii_case("cmd.exe")
+        || base.eq_ignore_ascii_case("powershell.exe")
+        || base.eq_ignore_ascii_case("pwsh.exe")
+    {
+        return shell_execute("open", exe, args);
+    }
     let cmdline = if args.is_empty() {
         format!("\"{exe}\"")
     } else {
@@ -718,6 +728,87 @@ fn run_app_process(exe: &str, args: &str) -> bool {
     let mut wide_cmd: Vec<u16> = cmdline.encode_utf16().chain([0]).collect();
     let si = STARTUPINFOW { cb: std::mem::size_of::<STARTUPINFOW>() as u32, ..Default::default() };
     spawn(windows::core::PCWSTR::null(), &mut wide_cmd, si)
+}
+
+// ------------------------------------------------------------ 隐藏窗口到托盘
+
+static HIDDEN_WINDOWS: std::sync::Mutex<Vec<(isize, String)>> = std::sync::Mutex::new(Vec::new());
+
+fn window_title_of(hwnd: HWND) -> String {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowTextLengthW, GetWindowTextW};
+    unsafe {
+        let len = GetWindowTextLengthW(hwnd);
+        if len <= 0 {
+            return format!("HWND 0x{:X}", hwnd.0 as usize);
+        }
+        let mut buf = vec![0u16; len as usize + 1];
+        let n = GetWindowTextW(hwnd, &mut buf);
+        String::from_utf16_lossy(&buf[..n.max(0) as usize]).trim().to_string()
+    }
+}
+
+pub fn hide_window_to_tray(hwnd: HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindow, ShowWindow, SW_HIDE};
+    unsafe {
+        if !IsWindow(Some(hwnd)).as_bool() {
+            return;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == std::process::id() {
+            return;
+        }
+        let cls = crate::targeting::class_name(hwnd);
+        if matches!(cls.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") {
+            return;
+        }
+        let title = window_title_of(hwnd);
+        let key = hwnd.0 as isize;
+        let _ = ShowWindow(hwnd, SW_HIDE);
+        if let Ok(mut list) = HIDDEN_WINDOWS.lock() {
+            if !list.iter().any(|(h, _)| *h == key) {
+                list.push((key, title.clone()));
+            }
+        }
+        crate::log!("已隐藏窗口到托盘: {title} (0x{:X})", key as usize);
+    }
+}
+
+pub fn hidden_windows() -> Vec<(isize, String)> {
+    use windows::Win32::UI::WindowsAndMessaging::IsWindow;
+    let Ok(mut list) = HIDDEN_WINDOWS.lock() else { return Vec::new() };
+    list.retain(|(h, _)| unsafe { IsWindow(Some(HWND(*h as *mut _))).as_bool() });
+    list.clone()
+}
+
+pub fn restore_hidden_window(raw_hwnd: isize) {
+    use windows::Win32::UI::WindowsAndMessaging::{IsWindow, SetForegroundWindow, ShowWindow, SW_SHOW};
+    if let Ok(mut list) = HIDDEN_WINDOWS.lock() {
+        list.retain(|(h, _)| *h != raw_hwnd);
+    }
+    let hwnd = HWND(raw_hwnd as *mut _);
+    unsafe {
+        if IsWindow(Some(hwnd)).as_bool() {
+            let _ = ShowWindow(hwnd, SW_SHOW);
+            let _ = SetForegroundWindow(hwnd);
+        }
+    }
+}
+
+pub fn restore_all_hidden_windows() {
+    use windows::Win32::UI::WindowsAndMessaging::{IsWindow, ShowWindow, SW_SHOW};
+    let items: Vec<(isize, String)> = HIDDEN_WINDOWS
+        .lock()
+        .map(|mut list| std::mem::take(&mut *list))
+        .unwrap_or_default();
+    for (raw_hwnd, _) in items {
+        let hwnd = HWND(raw_hwnd as *mut _);
+        unsafe {
+            if IsWindow(Some(hwnd)).as_bool() {
+                let _ = ShowWindow(hwnd, SW_SHOW);
+            }
+        }
+    }
 }
 
 /// 创建进程（不等待）。本程序以管理员身份运行时，把桌面外壳（Explorer）设为父进程，

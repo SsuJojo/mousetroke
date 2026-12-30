@@ -133,6 +133,7 @@ impl Runner {
                     WindowOpKind::ToggleMaximize => "toggle_maximize",
                     WindowOpKind::Close => "close",
                     WindowOpKind::ToggleTopmost => "toggle_topmost",
+        WindowOpKind::HideToTray => "minimize",
                 });
                 ("window_op", Ok(()))
             }

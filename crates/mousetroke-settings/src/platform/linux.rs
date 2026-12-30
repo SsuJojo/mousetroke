@@ -19,7 +19,7 @@ pub fn engine_exe() -> Option<PathBuf> {
 }
 
 pub fn engine_status() -> EngineStatus {
-    EngineStatus { running: kwin::app_running(), autostart: autostart::is_enabled(), exe_found: engine_exe().is_some() }
+    EngineStatus { running: kwin::app_running(), autostart: autostart::is_enabled(), autostart_admin: false, exe_found: engine_exe().is_some() }
 }
 
 pub fn setup(app: &tauri::App) {

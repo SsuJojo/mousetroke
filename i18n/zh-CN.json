@@ -1114,7 +1114,7 @@
   "toast.config_updated": "Mousetroke 配置已更新",
   "overlay.unrecognized": "未识别",
   "overlay.unrecognized_arrows": "未识别  {arrows}",
-  "overlay.gesture_too_long": "你小子想干嘛！",
+  "overlay.gesture_too_long": "手势过长",
   "overlay.brightness": "亮度 {value}%",
   "overlay.brightness_unsupported": "这台显示器不支持调节亮度",
   "overlay.contrast": "对比度 {value}%",
@@ -2035,5 +2035,11 @@
   "ui.combo.empty": "没有匹配的",
   "ui.combo.use": "使用“{text}”",
   "ui.llm.group_misc": "其他",
-  "ui.llm.tag_free": "免费"
+  "ui.llm.tag_free": "免费",
+  "ui.data.mi_group": "从 MouseInc 导入",
+  "ui.data.mi_help": "选择 MouseInc 的配置文件 MouseInc.json，自动转换手势、分组、排除名单、边缘滚轮、触发角及外观设置。",
+  "ui.data.mi_pick": "选择 MouseInc.json 并导入…",
+  "ui.data.mi_imported": "已导入 MouseInc 配置：启用 {enabled} 条、禁用 {disabled} 条、排除 {excludes} 个程序",
+  "ui.prefs.autostart_admin": "以管理员身份自启动",
+  "ui.prefs.autostart_admin_help": "使用计划任务以最高权限开机静默启动（无 UAC 弹窗），可在任务管理器等管理员窗口中使用手势。切换时可能需要确认 UAC。"
 }

@@ -2035,5 +2035,11 @@
   "ui.combo.empty": "Sin coincidencias",
   "ui.combo.use": "Usar «{text}»",
   "ui.llm.group_misc": "Otros",
-  "ui.llm.tag_free": "gratis"
+  "ui.llm.tag_free": "gratis",
+  "ui.data.mi_group": "Import from MouseInc",
+  "ui.data.mi_help": "Select MouseInc.json to convert gestures, groups, excludes, wheel edges, hot corners, and appearance settings.",
+  "ui.data.mi_pick": "Select MouseInc.json and import…",
+  "ui.data.mi_imported": "Imported MouseInc config: {enabled} enabled, {disabled} disabled, {excludes} excluded apps",
+  "ui.prefs.autostart_admin": "Start as Administrator",
+  "ui.prefs.autostart_admin_help": "Uses a scheduled task with highest privileges (no UAC prompt at logon) so gestures work in elevated windows. Toggling may prompt UAC."
 }

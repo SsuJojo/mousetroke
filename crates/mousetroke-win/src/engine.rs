@@ -348,10 +348,27 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
             fill_lazy_vars(&exe, &mut v);
             fill_lazy_vars(args.as_deref().unwrap_or(""), &mut v);
             let exe = vars::expand(&exe, &v);
+            let mut expanded_args = Some(vars::expand(args.as_deref().unwrap_or(""), &v)).filter(|s| !s.is_empty());
+            // Guard `cmd.exe /k ping <selected>` against shell metacharacters (&, |, ;, >, <, ^, ", `)
+            let exe_base = exe.rsplit(['\\', '/']).next().unwrap_or(&exe);
+            if exe_base.eq_ignore_ascii_case("cmd.exe") {
+                if let Some(ref a) = expanded_args {
+                    if let Some(sanitized) = sanitize_cmd_ping_args(a) {
+                        match sanitized {
+                            Some(safe) => expanded_args = Some(safe),
+                            None => {
+                                crate::log!("已拦截含非法字符的 ping 目标");
+                                push_toast("无效的 Ping 目标（含特殊字符）".into(), 1600); // i18n:allow Windows ping guard toast
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
             if activate_identity && input::activate_app_by_identity(&exe) { return; }
             input::launch_app(
                 &exe,
-                Some(vars::expand(args.as_deref().unwrap_or(""), &v)).filter(|s| !s.is_empty()).as_deref(),
+                expanded_args.as_deref(),
                 elevate,
                 win_class.as_deref(),
                 win_title.as_deref(),
@@ -384,6 +401,47 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
 
 /// 惰性变量：模板引用了但上下文没有 → 现场采集。
 /// 返回 false 表示模板需要选中文字但没有读到（此时填入空串）。
+/// If `args` is `/k ping <target>`, strip URL scheme/path and reject shell metacharacters.
+/// Returns `None` if `args` is not a `/k ping` command.
+fn sanitize_cmd_ping_args(args: &str) -> Option<Option<String>> {
+    let trimmed = args.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let rest = if lower.starts_with("/k ping ") {
+        trimmed["/k ping ".len()..].trim()
+    } else if lower.starts_with("/c ping ") {
+        trimmed["/c ping ".len()..].trim()
+    } else {
+        return None;
+    };
+    let flag = &trimmed[..2];
+    if rest.is_empty() {
+        return Some(None);
+    }
+    // Strip optional URL scheme and path to support pinging selected URLs cleanly.
+    let mut host = rest;
+    for scheme in ["https://", "http://"] {
+        if host.len() > scheme.len() && host[..scheme.len()].eq_ignore_ascii_case(scheme) {
+            host = &host[scheme.len()..];
+            break;
+        }
+    }
+    host = host.split(['/', '?', '#']).next().unwrap_or("").trim();
+    // Strip trailing port for bare host:port (keep IPv6 literals with multiple colons intact)
+    if host.matches(':').count() == 1 {
+        if let Some((h, port)) = host.split_once(':') {
+            if port.chars().all(|c| c.is_ascii_digit()) {
+                host = h;
+            }
+        }
+    }
+    let valid = !host.is_empty()
+        && host.len() <= 253
+        && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-_:[]".contains(c));
+    if !valid {
+        return Some(None);
+    }
+    Some(Some(format!("{flag} ping {host}")))
+}
 fn fill_lazy_vars(template: &str, vars: &mut Vars) -> bool {
     let mut selected = true;
     if template.contains("%MS_SELECTED_TEXT%") {

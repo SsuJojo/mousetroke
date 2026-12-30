@@ -45,6 +45,8 @@ const MENU_LABS: u32 = 8;
 const MENU_MOVE_PET: u32 = 9;
 const MENU_PET_VISIBILITY: u32 = 10;
 const MENU_FLOATER: u32 = 11;
+const MENU_RESTORE_ALL_HIDDEN: u32 = 99;
+const MENU_RESTORE_HIDDEN_BASE: u32 = 100;
 const WM_PET_MENU: u32 = WM_APP + 8;
 use mousetroke_labs::controls;
 const HOTKEY_PAUSE_ID: i32 = 1;
@@ -446,7 +448,20 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
                         notify(&tf(keys::TRAY_RESTART_FAILED, &[("err", &e)]));
                     }
                 },
-                MENU_QUIT => quit(),
+                MENU_QUIT => {
+                    crate::input::restore_all_hidden_windows();
+                    quit();
+                }
+                id if id == MENU_RESTORE_ALL_HIDDEN => {
+                    crate::input::restore_all_hidden_windows();
+                }
+                id if (MENU_RESTORE_HIDDEN_BASE..MENU_RESTORE_HIDDEN_BASE + 50).contains(&id) => {
+                    let idx = (id - MENU_RESTORE_HIDDEN_BASE) as usize;
+                    let hidden = crate::input::hidden_windows();
+                    if let Some((h, _)) = hidden.get(idx) {
+                        crate::input::restore_hidden_window(*h);
+                    }
+                }
                 _ => {}
             }
             LRESULT(0)
@@ -667,6 +682,18 @@ unsafe fn show_menu(hwnd: HWND) {
         item(MENU_FLOATER, label, false);
     }
     item(MENU_TOGGLE_PAUSE, t(if paused { keys::TRAY_MENU_RESUME } else { keys::TRAY_MENU_PAUSE }), false);
+    let hidden = crate::input::hidden_windows();
+    if !hidden.is_empty() {
+        sep();
+        for (i, (_, title)) in hidden.iter().take(50).enumerate() {
+            let short: String = title.chars().take(36).collect();
+            let label = format!("恢复: {short}"); // i18n:allow Windows tray hidden window restore item
+            item(MENU_RESTORE_HIDDEN_BASE + i as u32, &label, false);
+        }
+        if hidden.len() > 1 {
+            item(MENU_RESTORE_ALL_HIDDEN, "恢复全部隐藏窗口", false); // i18n:allow Windows tray restore all hidden windows
+        }
+    }
     sep();
     item(MENU_AUTOSTART, t(keys::TRAY_MENU_AUTOSTART), crate::autostart::is_enabled());
     item(MENU_OPEN_DIR, t(keys::TRAY_MENU_OPEN_DIR), false);

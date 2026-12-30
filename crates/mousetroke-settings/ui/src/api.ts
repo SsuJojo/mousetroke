@@ -40,6 +40,8 @@ export const api = {
   shapeLimits: (sample: number[]) => invoke<{ accept: number; margin: number }>("shape_limits", { sample }),
   analyzeGestureImport: (config: Config, source: ImportSource) => invoke<ImportPlan>("analyze_gesture_import", { config: persistedConfig(config), source }),
   importLegacy: (gestures: string, prefs: string | null) => invoke<Config>("import_legacy", { gestures, prefs }),
+  importMouseInc: (path: string) =>
+    invoke<{ config: Config; notes: string[]; enabled: number; disabled: number; excludes: number; skipped: number }>("import_mouseinc", { path }),
   spAnalyze: (path: string) => invoke<SpPlan>("sp_analyze", { path }),
   spApply: (config: Config, plan: SpPlan, selected: string[], mode: "merge" | "replace") =>
     invoke<Config>("sp_apply", { config: persistedConfig(config), plan, selected, mode }),
@@ -89,7 +91,7 @@ export const api = {
   requestPermission: (permission: "accessibility" | "input_monitoring") => invoke<void>("request_permission", { permission }),
   openPath: (what: "log" | "config_dir" | "runtime_dir" | "homepage" | "github" | "issues" | "author_x" | "releases" | "lua_basics" | "lua_api" | "lua_examples" | "variables" | "key_sequences") => invoke<void>("open_path", { what }),
   appIcons: (exes: string[]) => invoke<Record<string, string | null>>("app_icons", { exes }),
-  setAutostart: (on: boolean) => invoke<EngineStatus>("set_autostart", { on }),
+  setAutostart: (on: boolean, admin?: boolean) => invoke<EngineStatus>("set_autostart", { on, admin: admin ?? null }),
   startEngine: () => invoke<EngineStatus>("start_engine"),
   revealConfig: () => invoke<void>("reveal_config"),
   /** 大模型接口：密钥只写不读，`key` 为空表示沿用这家、这个域名已存的。 */

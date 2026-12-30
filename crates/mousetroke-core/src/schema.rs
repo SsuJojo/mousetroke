@@ -519,6 +519,7 @@ pub enum WindowOpKind {
     Minimize,
     Close,
     ToggleTopmost,
+    HideToTray,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

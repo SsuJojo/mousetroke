@@ -367,6 +367,20 @@ export function DataPage({
     }
   };
 
+  /** MouseInc 配置导入：直接调用 core mouseinc.rs 解析并替换当前配置（可撤销）。 */
+  const pickMouseInc = () =>
+    run(async () => {
+      const path = await api.pickFile("json", false, t("ui.data.mi_group"));
+      if (!path) return;
+      const res = await api.importMouseInc(path);
+      const msg = t("ui.data.mi_imported", {
+        enabled: res.enabled,
+        disabled: res.disabled,
+        excludes: res.excludes,
+      });
+      await onReplace(res.config, res.notes.length ? `${msg} (${res.notes.length})` : msg);
+    });
+
   /** StrokesPlus.net：先分析出导入计划，预览勾选后再写入（#72）。 */
   const [preview, setPreview] = useState<{ plan: SpPlan; filename: string } | null>(null);
   const pickStrokesPlus = () =>
@@ -549,6 +563,18 @@ export function DataPage({
         </Modal>,
         document.body,
       )}
+
+      {/* MouseInc（仅 Windows）：原生 Rust 解析 MouseInc.json */}
+      {has("strokesplus") && <div className="pref-group">
+        <h2>{t("ui.data.mi_group")}</h2>
+        <p>{t("ui.data.mi_help")}</p>
+        <div className="btn-row">
+          <button type="button" className="btn primary" disabled={busy} onClick={pickMouseInc}>
+            {t("ui.data.mi_pick")}
+          </button>
+        </div>
+        <p className="field-help">{t("ui.data.undo_help")}</p>
+      </div>}
 
       {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，其他平台上对不上（#176 审查） */}
       {has("strokesplus") && <div className="pref-group">

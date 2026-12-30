@@ -37,6 +37,7 @@ pub mod library;
 pub mod llm;
 pub mod keyseq;
 pub mod matcher;
+pub mod mouseinc;
 pub mod names;
 pub mod ocr;
 pub mod panel;

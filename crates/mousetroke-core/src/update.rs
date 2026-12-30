@@ -49,8 +49,8 @@ pub fn parse_url(text: &str) -> Option<Url<'_>> {
     })
 }
 
-pub const RELEASES_URL: &str = "https://github.com/eiaao/mousetroke/releases/latest";
-pub const API: &str = "https://api.github.com/repos/eiaao/mousetroke/releases/latest";
+pub const RELEASES_URL: &str = "https://github.com/SsuJojo/mousetroke/releases/latest";
+pub const API: &str = "https://api.github.com/repos/SsuJojo/mousetroke/releases/latest";
 /// Cloudflare R2 镜像：GitHub 连不上时改用（发布流程同步上传，见 scripts/r2-upload.sh）。
 pub const MIRROR_HOST: &str = "dl.mousetroke.com";
 pub const MIRROR_API: &str = "https://dl.mousetroke.com/latest.json";
@@ -177,7 +177,7 @@ impl Source {
             return None;
         }
         Some(Self {
-            api: format!("{base}/repos/eiaao/mousetroke/releases/latest"),
+            api: format!("{base}/repos/SsuJojo/mousetroke/releases/latest"),
             local: Some(format!("http://{authority}")),
             mirror: false,
         })

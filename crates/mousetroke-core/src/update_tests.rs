@@ -126,7 +126,7 @@ fn marker_url_uses_release_download_or_local_origin_without_changing_api() {
     assert_eq!(source.api, API);
     assert_eq!(
         source.marker_url(),
-        "https://github.com/eiaao/mousetroke/releases/latest/download/latest.txt"
+        "https://github.com/SsuJojo/mousetroke/releases/latest/download/latest.txt"
     );
     assert!(source.allowed(&source.marker_url(), false));
     for base in ["http://127.0.0.1:8770", "http://127.0.0.1:8770/fixture/"] {
@@ -135,7 +135,7 @@ fn marker_url_uses_release_download_or_local_origin_without_changing_api() {
         assert_eq!(
             source.api,
             format!(
-                "{}/repos/eiaao/mousetroke/releases/latest",
+                "{}/repos/SsuJojo/mousetroke/releases/latest",
                 base.trim_end_matches('/')
             )
         );
@@ -147,7 +147,7 @@ fn api_check(latest: &str) -> Check {
     Check::from_release(
         Release {
             latest: latest.into(),
-            notes_url: "https://github.com/eiaao/mousetroke/releases/latest".into(),
+            notes_url: "https://github.com/SsuJojo/mousetroke/releases/latest".into(),
             body: "### English\n- API notes".into(),
             exe: "https://github.com/payload".into(),
             size: None,
@@ -350,7 +350,7 @@ fn automatic_check_records_latest_and_notifies_once_per_version() {
 #[test]
 fn mac_release_requires_exact_dmg_and_sums_and_rejects_untrusted_urls() {
     let mut value = serde_json::json!({"tag_name":"v1.2.3", "draft":false, "prerelease":false,
-        "html_url":"https://github.com/eiaao/mousetroke/releases/tag/v1.2.3", "assets":[
+        "html_url":"https://github.com/SsuJojo/mousetroke/releases/tag/v1.2.3", "assets":[
         {"name":"mousetroke.exe", "browser_download_url":"https://github.com/exe"},
         {"name":"Mousetroke.dmg", "browser_download_url":"https://github.com/mac"},
         {"name":"SHA256SUMS.txt", "browser_download_url":"https://github.com/sums"}]});
@@ -404,13 +404,13 @@ fn mirror_source_reads_r2_and_only_allows_the_mirror_host() {
     assert!(mirror.allowed(&mirror.marker_url(), false));
     assert!(mirror.allowed("https://dl.mousetroke.com/v1.2.3/mousetroke.exe", false));
     // 更新说明链接仍指向 GitHub 发布页
-    assert!(mirror.allowed("https://github.com/eiaao/mousetroke/releases/tag/v1.2.3", false));
+    assert!(mirror.allowed("https://github.com/SsuJojo/mousetroke/releases/tag/v1.2.3", false));
     for url in [
         "http://dl.mousetroke.com/latest.json",
         "https://dl.mousetroke.com:444/latest.json",
         "https://dl.mousetroke.com.evil.test/latest.json",
         "https://evil.test/dl.mousetroke.com",
-        "https://api.github.com/repos/eiaao/mousetroke/releases/latest",
+        "https://api.github.com/repos/SsuJojo/mousetroke/releases/latest",
     ] {
         assert!(!mirror.allowed(url, true), "{url}");
     }
@@ -419,7 +419,7 @@ fn mirror_source_reads_r2_and_only_allows_the_mirror_host() {
     assert!(!Source::production().allowed("https://dl.mousetroke.com/v1.2.3/mousetroke.exe", false));
 
     let json = serde_json::json!({"tag_name":"v1.2.3", "draft":false, "prerelease":false,
-        "html_url":"https://github.com/eiaao/mousetroke/releases/tag/v1.2.3", "body":"", "assets":[
+        "html_url":"https://github.com/SsuJojo/mousetroke/releases/tag/v1.2.3", "body":"", "assets":[
         {"name":"mousetroke.exe", "browser_download_url":"https://dl.mousetroke.com/v1.2.3/mousetroke.exe"},
         {"name":"SHA256SUMS.txt", "browser_download_url":"https://dl.mousetroke.com/v1.2.3/SHA256SUMS.txt"}]});
     let release = select_release_for(&serde_json::to_vec(&json).unwrap(), &mirror, "mousetroke.exe").unwrap();

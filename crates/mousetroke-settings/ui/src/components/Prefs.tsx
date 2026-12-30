@@ -69,7 +69,7 @@ export function Prefs({
   ignoreConflicts?: Map<number, string[]>;
   onChange: (f: (s: Settings) => Settings, coalesce?: string) => void;
   engine: EngineStatus;
-  onAutostart: (on: boolean) => void;
+  onAutostart: (on: boolean, admin?: boolean) => void;
 }) {
   const s = settings;
   const ignoreKeys = s.ignore_keys ?? [];
@@ -101,6 +101,14 @@ export function Prefs({
           checked={engine.autostart}
           onChange={onAutostart}
         />
+        {!isMac() && has("strokesplus") && (
+          <Toggle
+            label={t("ui.prefs.autostart_admin")}
+            help={t("ui.prefs.autostart_admin_help")}
+            checked={Boolean(engine.autostartAdmin)}
+            onChange={(admin) => onAutostart(true, admin)}
+          />
+        )}
         {has("tray_switch") && <Toggle label={t("ui.prefs.show_tray")} checked={s.show_tray} onChange={(v) => onChange((x) => ({ ...x, show_tray: v }))} />}
         {has("updates") && <div className="update-preference">
           <Toggle label={t("ui.prefs.update_check")} help={t("ui.prefs.update_check_help")} checked={s.update_check ?? true} onChange={(v) => onChange((x) => ({ ...x, update_check: v }))} />

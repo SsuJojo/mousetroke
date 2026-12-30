@@ -20,9 +20,11 @@ pub fn engine_exe() -> Option<PathBuf> {
 }
 
 pub fn engine_status() -> EngineStatus {
+    let admin = mousetroke_win::autostart::is_admin_enabled();
     EngineStatus {
         running: mousetroke_win::engine_running(),
-        autostart: mousetroke_win::autostart::is_enabled(),
+        autostart: admin || mousetroke_win::autostart::is_enabled(),
+        autostart_admin: admin,
         exe_found: engine_exe().is_some(),
     }
 }
@@ -55,8 +57,9 @@ pub fn app_display_name(_identity: &str) -> Option<String> {
 pub fn installed_apps() -> Vec<RunningApp> {
     picker::installed_apps().into_iter().map(|(exe, title)| RunningApp { exe, title }).collect()
 }
-pub fn set_autostart(on: bool, exe: &Path) -> Result<(), String> {
-    mousetroke_win::autostart::set_for(on, &exe.to_string_lossy()).map(|_| ())
+pub fn set_autostart(on: bool, admin: Option<bool>, exe: &Path) -> Result<(), String> {
+    let use_admin = admin.unwrap_or_else(mousetroke_win::autostart::is_admin_enabled);
+    mousetroke_win::autostart::set_with_admin(on, use_admin, &exe.to_string_lossy()).map(|_| ())
 }
 pub fn start_engine(exe: &Path, config: &Path) -> std::io::Result<()> {
     std::process::Command::new(exe).arg("run").arg("--config").arg(config).spawn()?;

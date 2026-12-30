@@ -361,7 +361,7 @@ function Main({ init }: { init: InitState }) {
       // 引擎在窗口打开期间发现的新版本也要及时显示（只读本地文件）
       refreshUpdateHint();
       api.engineStatus().then(
-        (next) => setEngine((prev) => (prev.running === next.running && prev.autostart === next.autostart && prev.exeFound === next.exeFound ? prev : next)),
+        (next) => setEngine((prev) => (prev.running === next.running && prev.autostart === next.autostart && prev.autostartAdmin === next.autostartAdmin && prev.exeFound === next.exeFound ? prev : next)),
         () => {},
       );
     }, 3000);
@@ -1065,7 +1065,7 @@ function Main({ init }: { init: InitState }) {
             })]))}
             onChange={(f, k) => edit((c) => ({ ...c, settings: f(c.settings) }), k && `settings-${k}`)}
             engine={engine}
-            onAutostart={(on) => api.setAutostart(on).then(setEngine, (e) => notify(errText(e)))}
+            onAutostart={(on, admin) => api.setAutostart(on, admin).then(setEngine, (e) => notify(errText(e)))}
           />
         )}
         {view.kind === "stats" && (

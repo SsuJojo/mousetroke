@@ -177,6 +177,7 @@ fn validate_preset(id: String, params: Params, ui_lang: String) -> MsgResult<()>
 struct EngineStatus {
     running: bool,
     autostart: bool,
+    autostart_admin: bool,
     /// 是否找到可启动的引擎程序（合并版即当前可执行文件）。
     exe_found: bool,
 }
@@ -564,6 +565,32 @@ fn import_legacy(gestures: String, prefs: Option<String>) -> MsgResult<Config> {
 }
 
 /// StrokesPlus.net 配置 → 导入计划（只读，不改配置；#72）。
+/// MouseInc 配置导入结果（只读解析，由界面替换保存，可撤销）。
+#[derive(serde::Serialize)]
+struct MouseIncImportResult {
+    config: Config,
+    notes: Vec<String>,
+    enabled: usize,
+    disabled: usize,
+    excludes: usize,
+    skipped: usize,
+}
+
+#[tauri::command]
+fn import_mouseinc(path: String) -> MsgResult<MouseIncImportResult> {
+    let text = read_text(Path::new(&path))?;
+    let res = mousetroke_core::mouseinc::import_json(&text)
+        .map_err(|e| Msg::new(keys::ERROR_PARSE, &[("err", e.to_string())]))?;
+    Ok(MouseIncImportResult {
+        config: res.config,
+        notes: res.notes,
+        enabled: res.stats.enabled,
+        disabled: res.stats.disabled,
+        excludes: res.stats.excludes,
+        skipped: res.stats.skipped,
+    })
+}
+
 #[tauri::command]
 fn sp_analyze(path: String) -> MsgResult<mousetroke_core::strokesplus::Plan> {
     let text = read_text(Path::new(&path))?;
@@ -814,8 +841,8 @@ const HOMEPAGE_PATHS: [(&str, &str); 11] = [
     ("ko-KR", "/ko/"),
     ("zh-TW", "/zh-tw/"),
 ];
-const GITHUB_URL: &str = "https://github.com/eiaao/mousetroke";
-const ISSUES_URL: &str = "https://github.com/eiaao/mousetroke/issues";
+const GITHUB_URL: &str = "https://github.com/SsuJojo/mousetroke";
+const ISSUES_URL: &str = "https://github.com/SsuJojo/mousetroke/issues";
 const AUTHOR_X_URL: &str = "https://x.com/aming_ai";
 /// 没有 GitHub 账号的用户用邮件反馈。
 const FEEDBACK_EMAIL: &str = "mousetroke@maiplan.site";
@@ -968,9 +995,9 @@ fn pick_window(window: WebviewWindow) -> MsgResult<Option<picker::PickedApp>> {
 }
 
 #[tauri::command]
-fn set_autostart(on: bool) -> MsgResult<EngineStatus> {
+fn set_autostart(on: bool, admin: Option<bool>) -> MsgResult<EngineStatus> {
     let exe = engine_exe().ok_or_else(|| Msg::new(keys::ERROR_ENGINE_NOT_FOUND, &[]))?;
-    platform::set_autostart(on, &exe)
+    platform::set_autostart(on, admin, &exe)
         .map_err(|e| Msg::new(keys::ERROR_AUTOSTART, &[("err", e)]))?;
     Ok(engine_status())
 }
@@ -1319,6 +1346,7 @@ pub fn run(config: Option<PathBuf>) {
         shape_limits,
         analyze_gesture_import,
         import_legacy,
+        import_mouseinc,
         sp_analyze,
         sp_apply,
         config_import_analyze,
@@ -1425,7 +1453,7 @@ mod tests {
     #[test]
     fn feedback_links_prefill_issue_form_and_mail() {
         let issue = issue_url("0.3.7", "Windows 11 Pro 25H2", "Mousetroke 0.3.7 · x");
-        assert!(issue.starts_with("https://github.com/eiaao/mousetroke/issues/new?template=bug_report.yml&version=0.3.7&os=Windows%2011%20Pro%2025H2&log=Mousetroke%200.3.7%20"));
+        assert!(issue.starts_with("https://github.com/SsuJojo/mousetroke/issues/new?template=bug_report.yml&version=0.3.7&os=Windows%2011%20Pro%2025H2&log=Mousetroke%200.3.7%20"));
         // 字段 id 要和 issue 模板一致
         let template = include_str!("../../../.github/ISSUE_TEMPLATE/bug_report.yml");
         for id in ["version", "os", "log"] {
@@ -1684,8 +1712,8 @@ mod tests {
             ("it-IT", "it/"), ("ko-KR", "ko/"), ("qps-ploc", "en/"), ("unknown", "en/"),
         ] {
             assert_eq!(project_url("homepage", tag).as_deref(), Some(format!("https://mousetroke.com/{suffix}").as_str()));
-            assert_eq!(project_url("github", tag).as_deref(), Some("https://github.com/eiaao/mousetroke"));
-            assert_eq!(project_url("issues", tag).as_deref(), Some("https://github.com/eiaao/mousetroke/issues"));
+            assert_eq!(project_url("github", tag).as_deref(), Some("https://github.com/SsuJojo/mousetroke"));
+            assert_eq!(project_url("issues", tag).as_deref(), Some("https://github.com/SsuJojo/mousetroke/issues"));
             assert_eq!(project_url("author_x", tag).as_deref(), Some("https://x.com/aming_ai"));
             assert_eq!(project_url("releases", tag).as_deref(), Some(platform::update::RELEASES_URL));
             // 文档链接跟随界面语言（zh-CN 无前缀，其余语言用自己的短码；未知语言回退 en/）

@@ -320,6 +320,7 @@ export interface ImportPlan {
 export interface EngineStatus {
   running: boolean;
   autostart: boolean;
+  autostartAdmin?: boolean;
   exeFound: boolean;
 }
 

@@ -30,6 +30,7 @@ pub fn engine_status() -> EngineStatus {
     EngineStatus {
         running: mousetroke_mac::instance::engine_running(),
         autostart: autostart::is_enabled(),
+        autostart_admin: false,
         exe_found: engine_exe().is_some(),
     }
 }

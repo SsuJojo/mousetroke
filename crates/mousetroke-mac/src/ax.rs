@@ -311,7 +311,7 @@ pub fn apply(pid: u32, expected: Option<&Window>, pos: (i32, i32), op: WindowOpK
             };
             status
         }
-        WindowOpKind::ToggleTopmost => return,
+        WindowOpKind::ToggleTopmost | WindowOpKind::HideToTray => return,
     };
     crate::log!("AX 窗口动作完成: status={status}");
 }
