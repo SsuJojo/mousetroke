@@ -4631,6 +4631,95 @@
           "hide_label": false,
           "secured": false,
           "disabled": true
+        },
+        {
+          "id": "mi-browser-back-off",
+          "name": "后退",
+          "pattern": [
+            {
+              "type": "press",
+              "key": "mouse:right"
+            },
+            {
+              "type": "trace",
+              "points": [
+                50,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "action": {
+            "type": "key_sequence",
+            "keys": "%{LEFT}",
+            "mode": "down_up",
+            "secured": false
+          },
+          "execute_on_match": false,
+          "hide_label": false,
+          "secured": false,
+          "disabled": true
+        },
+        {
+          "id": "mi-browser-forward-off",
+          "name": "前进",
+          "pattern": [
+            {
+              "type": "press",
+              "key": "mouse:right"
+            },
+            {
+              "type": "trace",
+              "points": [
+                0,
+                0,
+                50,
+                0
+              ]
+            }
+          ],
+          "action": {
+            "type": "key_sequence",
+            "keys": "%{RIGHT}",
+            "mode": "down_up",
+            "secured": false
+          },
+          "execute_on_match": false,
+          "hide_label": false,
+          "secured": false,
+          "disabled": true
+        },
+        {
+          "id": "mi-browser-newtab-off",
+          "name": "新建标签",
+          "pattern": [
+            {
+              "type": "press",
+              "key": "mouse:right"
+            },
+            {
+              "type": "trace",
+              "points": [
+                0,
+                0,
+                0,
+                50,
+                50,
+                50
+              ]
+            }
+          ],
+          "action": {
+            "type": "key_sequence",
+            "keys": "^t",
+            "mode": "down_up",
+            "secured": false
+          },
+          "execute_on_match": false,
+          "hide_label": false,
+          "secured": false,
+          "disabled": true
         }
       ]
     },
@@ -5192,124 +5281,7 @@
       ]
     },
     {
-      "id": "exclude-862117ee51",
-      "name": "Photoshop.exe",
-      "kind": "app",
-      "app": {
-        "exe": "Photoshop.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-ac8e7940c2",
-      "name": "yuanshen.exe",
-      "kind": "app",
-      "app": {
-        "exe": "yuanshen.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-54bd22dfe4",
-      "name": "qtscrcpy.exe",
-      "kind": "app",
-      "app": {
-        "exe": "qtscrcpy.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-5e95ec4808",
-      "name": "javaw.exe",
-      "kind": "app",
-      "app": {
-        "exe": "javaw.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-bea3576da6",
-      "name": "paintstudio.view.exe",
-      "kind": "app",
-      "app": {
-        "exe": "paintstudio.view.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-42b50ef6b8",
-      "name": "dnplayer.exe",
-      "kind": "app",
-      "app": {
-        "exe": "dnplayer.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-bfa2ad23d6",
-      "name": "mouseinc.exe",
-      "kind": "app",
-      "app": {
-        "exe": "mouseinc.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-a25f72fb74",
-      "name": "图色工具.exe",
-      "kind": "app",
-      "app": {
-        "exe": "图色工具.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-a2af093889",
-      "name": "minecraft.windows.exe",
-      "kind": "app",
-      "app": {
-        "exe": "minecraft.windows.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-d01d206ecb",
+      "id": "exclude-mstsc_exe",
       "name": "mstsc.exe",
       "kind": "app",
       "app": {
@@ -5318,154 +5290,152 @@
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-0ca63d2935",
-      "name": "boardmix.exe",
+      "id": "exclude-todesk_exe",
+      "name": "ToDesk.exe",
       "kind": "app",
       "app": {
-        "exe": "boardmix.exe",
+        "exe": "ToDesk.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-00e37fa666",
-      "name": "blockbench.exe",
+      "id": "exclude-sunloginclient_exe",
+      "name": "SunloginClient.exe",
       "kind": "app",
       "app": {
-        "exe": "blockbench.exe",
+        "exe": "SunloginClient.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-92733cf70b",
-      "name": "java.exe",
+      "id": "exclude-anydesk_exe",
+      "name": "AnyDesk.exe",
       "kind": "app",
       "app": {
-        "exe": "java.exe",
+        "exe": "AnyDesk.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-d255b3e0a3",
-      "name": "dontstarve_steam_x64.exe",
+      "id": "exclude-teamviewer_exe",
+      "name": "TeamViewer.exe",
       "kind": "app",
       "app": {
-        "exe": "dontstarve_steam_x64.exe",
+        "exe": "TeamViewer.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-de013c4f03",
-      "name": "todesk.exe",
+      "id": "exclude-rustdesk_exe",
+      "name": "rustdesk.exe",
       "kind": "app",
       "app": {
-        "exe": "todesk.exe",
+        "exe": "rustdesk.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-0201ab1161",
-      "name": "wujie.exe",
+      "id": "exclude-parsecd_exe",
+      "name": "parsecd.exe",
       "kind": "app",
       "app": {
-        "exe": "wujie.exe",
+        "exe": "parsecd.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-896c6198ce",
-      "name": "valorant-win64-shipping.exe",
+      "id": "exclude-qtscrcpy_exe",
+      "name": "qtscrcpy.exe",
       "kind": "app",
       "app": {
-        "exe": "valorant-win64-shipping.exe",
+        "exe": "qtscrcpy.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-6e6aeaddc8",
-      "name": "sky.exe",
+      "id": "exclude-vmware_exe",
+      "name": "vmware.exe",
       "kind": "app",
       "app": {
-        "exe": "sky.exe",
+        "exe": "vmware.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-e4bf672e34",
-      "name": "unity.exe",
+      "id": "exclude-vmconnect_exe",
+      "name": "vmconnect.exe",
       "kind": "app",
       "app": {
-        "exe": "unity.exe",
+        "exe": "vmconnect.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-69087beee3",
-      "name": "visio.exe",
+      "id": "exclude-virtualboxvm_exe",
+      "name": "VirtualBoxVM.exe",
       "kind": "app",
       "app": {
-        "exe": "visio.exe",
+        "exe": "VirtualBoxVM.exe",
         "win_class": null,
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     },
     {
-      "id": "exclude-a6513c02d4",
-      "name": "mousetesttool.exe",
-      "kind": "app",
-      "app": {
-        "exe": "mousetesttool.exe",
-        "win_class": null,
-        "win_title": null,
-        "regex": false
-      },
-      "disabled": true,
-      "bindings": []
-    },
-    {
-      "id": "exclude-2d989bfb6f",
+      "id": "exclude-qemu-system-x86_64_exe",
       "name": "qemu-system-x86_64.exe",
       "kind": "app",
       "app": {
@@ -5474,6 +5444,301 @@
         "win_title": null,
         "regex": false
       },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-dnplayer_exe",
+      "name": "dnplayer.exe",
+      "kind": "app",
+      "app": {
+        "exe": "dnplayer.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-photoshop_exe",
+      "name": "Photoshop.exe",
+      "kind": "app",
+      "app": {
+        "exe": "Photoshop.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-blender_exe",
+      "name": "blender.exe",
+      "kind": "app",
+      "app": {
+        "exe": "blender.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-acad_exe",
+      "name": "acad.exe",
+      "kind": "app",
+      "app": {
+        "exe": "acad.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-sldworks_exe",
+      "name": "SLDWORKS.exe",
+      "kind": "app",
+      "app": {
+        "exe": "SLDWORKS.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-3dsmax_exe",
+      "name": "3dsmax.exe",
+      "kind": "app",
+      "app": {
+        "exe": "3dsmax.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-maya_exe",
+      "name": "maya.exe",
+      "kind": "app",
+      "app": {
+        "exe": "maya.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-sketchup_exe",
+      "name": "SketchUp.exe",
+      "kind": "app",
+      "app": {
+        "exe": "SketchUp.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-rhino_exe",
+      "name": "Rhino.exe",
+      "kind": "app",
+      "app": {
+        "exe": "Rhino.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-cinema_4d_exe",
+      "name": "Cinema 4D.exe",
+      "kind": "app",
+      "app": {
+        "exe": "Cinema 4D.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-unity_exe",
+      "name": "Unity.exe",
+      "kind": "app",
+      "app": {
+        "exe": "Unity.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-unrealeditor_exe",
+      "name": "UnrealEditor.exe",
+      "kind": "app",
+      "app": {
+        "exe": "UnrealEditor.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-blockbench_exe",
+      "name": "blockbench.exe",
+      "kind": "app",
+      "app": {
+        "exe": "blockbench.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-boardmix_exe",
+      "name": "boardmix.exe",
+      "kind": "app",
+      "app": {
+        "exe": "boardmix.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-visio_exe",
+      "name": "visio.exe",
+      "kind": "app",
+      "app": {
+        "exe": "visio.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-paintstudio_view_exe",
+      "name": "paintstudio.view.exe",
+      "kind": "app",
+      "app": {
+        "exe": "paintstudio.view.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-yuanshen_exe",
+      "name": "yuanshen.exe",
+      "kind": "app",
+      "app": {
+        "exe": "yuanshen.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-valorant-win64-shipping_exe",
+      "name": "valorant-win64-shipping.exe",
+      "kind": "app",
+      "app": {
+        "exe": "valorant-win64-shipping.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-dontstarve_steam_x64_exe",
+      "name": "dontstarve_steam_x64.exe",
+      "kind": "app",
+      "app": {
+        "exe": "dontstarve_steam_x64.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-minecraft_windows_exe",
+      "name": "minecraft.windows.exe",
+      "kind": "app",
+      "app": {
+        "exe": "minecraft.windows.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
+      "disabled": true,
+      "bindings": []
+    },
+    {
+      "id": "exclude-sky_exe",
+      "name": "sky.exe",
+      "kind": "app",
+      "app": {
+        "exe": "sky.exe",
+        "win_class": null,
+        "win_title": null,
+        "regex": false
+      },
+      "inherit_global": true,
       "disabled": true,
       "bindings": []
     }
