@@ -50,6 +50,19 @@ const MENU_RESTORE_HIDDEN_BASE: u32 = 100;
 const WM_PET_MENU: u32 = WM_APP + 8;
 use mousetroke_labs::controls;
 const HOTKEY_PAUSE_ID: i32 = 1;
+const HK_LOCATE_EXE: i32 = 10;      // Ctrl+Alt+E 定位程序位置
+const HK_HIDE_TRAY: i32 = 11;       // Ctrl+Alt+Z 隐藏窗口到托盘
+const HK_BRIGHT_UP: i32 = 12;       // Alt+PageUp 调高亮度
+const HK_BRIGHT_DOWN: i32 = 13;     // Alt+PageDown 调低亮度
+const HK_BRIGHT_DEFAULT: i32 = 14;  // Alt+End 默认亮度
+const HK_PAUSE_ALT: i32 = 15;       // Ctrl+Alt+M 暂停/恢复本软件
+const HK_TOGGLE_ICON: i32 = 16;     // Ctrl+Alt+I 切换托盘图标
+const HK_PIN_SNIP: i32 = 17;        // Ctrl+Alt+P 框选画中画
+const HK_OCR_SNIP: i32 = 18;        // Ctrl+Alt+O 框选OCR
+const HK_CLIP_PIN: i32 = 19;        // Ctrl+Alt+S 剪贴板贴图
+const HK_EXCLUDE_APP: i32 = 20;     // Ctrl+Alt+X 排除当前程序
+
+static TRAY_ICON_HIDDEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const TOAST_TIMER_ID: usize = 2;
 const CONFIG_TIMER_ID: usize = 3;
 
@@ -314,6 +327,128 @@ fn register_pause_hotkey(hwnd: HWND, hotkey: &str) {
         if RegisterHotKey(Some(hwnd), HOTKEY_PAUSE_ID, flags, vk as u32).is_err() {
             crate::log!("暂停热键注册失败（可能被其他程序占用）: {hotkey}");
         }
+        register_extra_hotkeys(hwnd);
+    }
+}
+
+unsafe fn register_extra_hotkeys(hwnd: HWND) {
+    let ca = MOD_NOREPEAT | MOD_CONTROL | MOD_ALT;
+    let alt = MOD_NOREPEAT | MOD_ALT;
+    let defs: &[(i32, HOT_KEY_MODIFIERS, u32, &str)] = &[
+        (HK_LOCATE_EXE, ca, b'E' as u32, "Ctrl+Alt+E"),
+        (HK_HIDE_TRAY, ca, b'Z' as u32, "Ctrl+Alt+Z"),
+        (HK_BRIGHT_UP, alt, 0x21, "Alt+PageUp"),
+        (HK_BRIGHT_DOWN, alt, 0x22, "Alt+PageDown"),
+        (HK_BRIGHT_DEFAULT, alt, 0x23, "Alt+End"),
+        (HK_PAUSE_ALT, ca, b'M' as u32, "Ctrl+Alt+M"),
+        (HK_TOGGLE_ICON, ca, b'I' as u32, "Ctrl+Alt+I"),
+        (HK_PIN_SNIP, ca, b'P' as u32, "Ctrl+Alt+P"),
+        (HK_OCR_SNIP, ca, b'O' as u32, "Ctrl+Alt+O"),
+        (HK_CLIP_PIN, ca, b'S' as u32, "Ctrl+Alt+S"),
+        (HK_EXCLUDE_APP, ca, b'X' as u32, "Ctrl+Alt+X"),
+    ];
+    for &(id, mods, vk, label) in defs {
+        let _ = UnregisterHotKey(Some(hwnd), id);
+        if RegisterHotKey(Some(hwnd), id, mods, vk).is_err() {
+            crate::log!("热键注册失败（可能被占用）: {label}");
+        }
+    }
+}
+
+fn handle_extra_hotkey(hwnd: HWND, id: i32) {
+    let mut pt = POINT::default();
+    let _ = unsafe { GetCursorPos(&mut pt) };
+    let pos = (pt.x, pt.y);
+    match id {
+        HK_LOCATE_EXE => {
+            if let Some(t) = crate::targeting::foreground_target() {
+                if let Some(path) = crate::targeting::exe_of(t.pid) {
+                    let arg = format!("/select,\"{path}\"");
+                    crate::input::shell_execute("open", "explorer.exe", &arg);
+                }
+            }
+        }
+        HK_HIDE_TRAY => {
+            if let Some(t) = crate::targeting::foreground_target() {
+                crate::input::hide_window_to_tray(t.hwnd);
+            }
+        }
+        HK_BRIGHT_UP => crate::input::inject_system_key("BRIGHTNESS_UP", None),
+        HK_BRIGHT_DOWN => crate::input::inject_system_key("BRIGHTNESS_DOWN", None),
+        HK_BRIGHT_DEFAULT => {
+            if let Some(cur) = crate::brightness::get(pos.0, pos.1) {
+                let delta = 50i32 - cur as i32;
+                if delta != 0 {
+                    let _ = crate::brightness::adjust(pos.0, pos.1, delta);
+                }
+            }
+            crate::engine::push_toast("默认亮度 50%".into(), 1000); // i18n:allow hotkey toast
+        }
+        HK_PAUSE_ALT => {
+            with_engine(|e| e.toggle_paused());
+            sync_pause_ui(true);
+        }
+        HK_TOGGLE_ICON => {
+            let now_hidden = !TRAY_ICON_HIDDEN.load(std::sync::atomic::Ordering::Relaxed);
+            TRAY_ICON_HIDDEN.store(now_hidden, std::sync::atomic::Ordering::Relaxed);
+            if now_hidden {
+                shell_icon(NIM_DELETE, is_paused());
+                crate::engine::push_toast("托盘图标已隐藏（Ctrl+Alt+I 恢复）".into(), 1400); // i18n:allow hotkey toast
+            } else {
+                shell_icon(NIM_ADD, is_paused());
+                crate::engine::push_toast("托盘图标已显示".into(), 1000); // i18n:allow hotkey toast
+            }
+        }
+        HK_PIN_SNIP | HK_CLIP_PIN => {
+            let mut params = serde_json::Map::new();
+            params.insert("selection".into(), serde_json::Value::String("snip_manual".into()));
+            let action = mousetroke_core::schema::Action::Preset { id: "capture.pin".into(), params };
+            crate::engine::execute(action, None, Default::default(), pos);
+        }
+        HK_OCR_SNIP => {
+            let mut params = serde_json::Map::new();
+            params.insert("selection".into(), serde_json::Value::String("snip_manual".into()));
+            let action = mousetroke_core::schema::Action::Preset { id: "capture.ocr".into(), params };
+            crate::engine::execute(action, None, Default::default(), pos);
+        }
+        HK_EXCLUDE_APP => {
+            let Some(t) = crate::targeting::foreground_target() else { return };
+            let Some(exe) = t.exe.filter(|s| !s.is_empty()) else { return };
+            let name = mousetroke_core::matcher::file_name(&exe).to_string();
+            let Some(path) = cfg_path() else { return };
+            if let Ok(mut cfg) = mousetroke_core::schema::Config::load(&path) {
+                let exists = cfg.scopes.iter().any(|s| {
+                    s.kind == mousetroke_core::schema::ScopeKind::App
+                        && s.disabled
+                        && s.app.as_ref().is_some_and(|a| a.exe.eq_ignore_ascii_case(&name))
+                });
+                if !exists {
+                    cfg.scopes.push(mousetroke_core::schema::Scope {
+                        id: format!("exclude-{}", name.to_ascii_lowercase().replace([' ', '.'], "_")),
+                        name: name.clone(),
+                        name_key: None,
+                        kind: mousetroke_core::schema::ScopeKind::App,
+                        app: Some(mousetroke_core::schema::AppMatch::new(name.clone())),
+                        special: None,
+                        members: Vec::new(),
+                        icon: None,
+                        inherit_global: true,
+                        fullscreen_policy: Default::default(),
+                        disabled: true,
+                        disabled_buttons: Vec::new(),
+                        order: None,
+                        bindings: Vec::new(),
+                    });
+                    if cfg.save_live(&path).is_ok() {
+                        poll_config(hwnd);
+                        crate::engine::push_toast(format!("已排除: {name}"), 1400); // i18n:allow hotkey toast
+                    }
+                } else {
+                    crate::engine::push_toast(format!("已在排除列表: {name}"), 1200); // i18n:allow hotkey toast
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -469,6 +604,10 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
         WM_HOTKEY if wparam.0 as i32 == HOTKEY_PAUSE_ID => {
             with_engine(|e| e.toggle_paused());
             sync_pause_ui(true);
+            LRESULT(0)
+        }
+        WM_HOTKEY if (HK_LOCATE_EXE..=HK_EXCLUDE_APP).contains(&(wparam.0 as i32)) => {
+            handle_extra_hotkey(hwnd, wparam.0 as i32);
             LRESULT(0)
         }
         WM_ENGINE_CMD if wparam.0 == CMD_SETTINGS_CANVAS => {

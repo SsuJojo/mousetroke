@@ -275,7 +275,7 @@ pub(crate) fn warn_if_elevated(pid: u32) {
 }
 
 /// 执行动作（工作线程）。
-fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (i32, i32)) {
+pub(crate) fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (i32, i32)) {
     // 弹出菜单里选中的动作也走这里，与引擎 run_action 一样在桌面上跳过
     if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
         crate::log!("桌面上跳过窗口操作、退出与结束程序");
