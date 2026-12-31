@@ -2,8 +2,7 @@ name: Release
 
 # 测试与构建并行；各平台测试、构建全部成功后，只发布一份 Release 与一份 SHA256SUMS.txt。
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read

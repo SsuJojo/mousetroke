@@ -1,0 +1,99 @@
+name: Fork Release (Windows)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: fork-release
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install settings UI dependencies
+        working-directory: crates/mousetroke-settings/ui
+        run: npm ci
+
+      - name: Test MouseInc importer
+        run: cargo test -p mousetroke-core mouseinc
+
+      - name: Build release exe
+        shell: cmd
+        run: scripts\build.cmd
+
+      - name: Package portable zip with default config
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag -replace '^v', ''
+          New-Item -ItemType Directory -Force dist/portable/data | Out-Null
+          Copy-Item dist/mousetroke.exe dist/portable/mousetroke.exe
+          Copy-Item scripts/portable/mousetroke.ini.sample dist/portable/mousetroke.ini
+          Copy-Item scripts/portable/mousetroke.ini.sample dist/portable/mousetroke.ini.sample
+          Copy-Item presets/config.json dist/portable/data/config.json
+          Copy-Item presets/config.json dist/mousetroke-config.json
+          Compress-Archive -Path dist/portable/* -DestinationPath dist/mousetroke-portable.zip -Force
+          Set-Content -Path dist/latest.txt -Value $ver -NoNewline -Encoding UTF8
+
+          $lines = foreach ($f in @('dist/mousetroke.exe', 'dist/mousetroke-portable.zip', 'dist/mousetroke-config.json')) {
+            $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant()
+            $n = Split-Path $f -Leaf
+            "$h  $n"
+          }
+          $lines | Set-Content -Path dist/SHA256SUMS.txt -Encoding UTF8
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: Mousetroke Fork ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            Windows portable release of **SsuJojo/mousetroke** (based on `eiaao/mousetroke` v0.4.17), bundled with preconfigured `data/config.json`.
+
+            ### Highlights
+            - Native Rust `MouseInc.json` importer + Settings UI entry
+            - 64-point `Shape` curve matching for complex gestures (`P`, `M`, `C`, `O`, `S`, `SQUARE`, ...)
+            - `WindowOpKind::HideToTray` with tray restore menu & auto-restore on exit
+            - Optional elevated autostart via scheduled task (`/SC ONLOGON /RL HIGHEST`)
+            - `0ms` instant label clear, live action / *Unrecognized* text (no arrow clutter), scribble popup removed
+            - Visible console launch & `ping` shell metacharacter guard
+
+            ### Assets
+            - `mousetroke-portable.zip` — unzip and run `mousetroke.exe` (includes `mousetroke.ini` and `data/config.json`)
+            - `mousetroke.exe` — standalone binary
+            - `mousetroke-config.json` — bundled configuration file
+            - `SHA256SUMS.txt` — checksums
+          files: |
+            dist/mousetroke.exe
+            dist/mousetroke-portable.zip
+            dist/mousetroke-config.json
+            dist/SHA256SUMS.txt
+            dist/latest.txt
