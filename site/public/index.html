@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mousetroke · 全局鼠标手势软件（Fork 增强版）</title>
+<meta name="description" content="免费开源的 Rust 全局鼠标手势软件，基于 eiaao/mousetroke 增强：支持 MouseInc.json 一键导入、64 点曲线 Shape 识别、隐藏窗口到托盘、管理员静默自启、0ms 即时文字反馈与 Ping 防注入保护。">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#e9edf2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f141c" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e9edf2;
+  --bg-deep: #dfe5ec;
+  --surface: #ffffff;
+  --ink: #10151f;
+  --ink-2: #3a4352;
+  --muted: #5b6576;
+  --rule: #cfd6e0;
+  --trail: #0098d9;
+  --trail-ink: #006f9f;
+  --trail-soft: rgba(0, 152, 217, 0.12);
+  --ok: #18a058;
+  --pill: #1c222c;
+  --pill-ink: #f4f7fb;
+  --shadow-win: 0 1px 0 rgba(16, 21, 31, 0.04), 0 18px 48px -18px rgba(16, 32, 64, 0.30);
+  --font: "Schibsted Grotesk", "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --gutter: clamp(16px, 4vw, 48px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141c; --bg-deep: #0b1016; --surface: #171e29;
+    --ink: #e8edf4; --ink-2: #c3ccd8; --muted: #8d98a9; --rule: #263142;
+    --trail: #2ec5ff; --trail-ink: #7fd9ff; --trail-soft: rgba(46, 197, 255, 0.14);
+    --ok: #3ccf84; --pill: #e9eef5; --pill-ink: #121821;
+    --shadow-win: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 48px -18px rgba(0, 0, 0, 0.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141c; --bg-deep: #0b1016; --surface: #171e29;
+  --ink: #e8edf4; --ink-2: #c3ccd8; --muted: #8d98a9; --rule: #263142;
+  --trail: #2ec5ff; --trail-ink: #7fd9ff; --trail-soft: rgba(46, 197, 255, 0.14);
+  --ok: #3ccf84; --pill: #e9eef5; --pill-ink: #121821;
+  --shadow-win: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 48px -18px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 16.5px/1.65 var(--font); -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+code { font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: .88em; background: var(--trail-soft); color: var(--trail-ink); padding: 1px 6px; border-radius: 6px; }
+.wrap { max-width: 1140px; margin: 0 auto; padding: 0 var(--gutter); }
+
+/* Header */
+.top {
+  position: sticky; top: 0; z-index: 40;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+}
+.top-in { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.brand img { width: 28px; height: 28px; border-radius: 7px; }
+.nav { display: flex; align-items: center; gap: 20px; font-size: 14.5px; color: var(--ink-2); }
+.nav a { text-decoration: none; }
+.nav a:hover { color: var(--trail-ink); }
+.tools { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+  border-radius: 999px; height: 34px; padding: 0 12px; font: 600 12.5px var(--font);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.icon-btn:hover { border-color: var(--trail); color: var(--trail-ink); }
+
+/* Hero */
+.hero { padding: clamp(44px, 7vw, 88px) 0 40px; display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(28px, 4vw, 56px); align-items: center; }
+.badge {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
+  color: var(--trail-ink); background: var(--trail-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 18px;
+}
+.badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 16px; font-weight: 800; }
+.lead { color: var(--ink-2); font-size: clamp(16.5px, 1.5vw, 19px); margin: 0 0 26px; max-width: 52ch; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 46px; padding: 0 22px; border-radius: 12px; font-weight: 650; font-size: 15px;
+  text-decoration: none; border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.btn:hover { transform: translateY(-1px); border-color: var(--trail); }
+.btn.primary { background: var(--pill); color: var(--pill-ink); border-color: transparent; }
+.btn.primary:hover { background: var(--trail); color: #fff; }
+.meta { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13.5px; color: var(--muted); }
+
+/* Interactive Gesture Pad */
+.pad-card {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+  box-shadow: var(--shadow-win); overflow: hidden;
+}
+.pad-bar {
+  height: 40px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+}
+.dots { display: flex; gap: 6px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); display: block; }
+.pad-wrap { position: relative; height: 320px; cursor: crosshair; touch-action: none; user-select: none; }
+.pad-wrap canvas { width: 100%; height: 100%; display: block; }
+.pad-hint {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  text-align: center; padding: 20px; color: var(--muted); font-size: 14.5px; transition: opacity .2s ease;
+}
+.pad-label {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; font-size: 28px; font-weight: 800; color: var(--trail);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.14); opacity: 0; transition: opacity .08s linear;
+}
+.pad-label.show { opacity: 1; }
+.pad-foot {
+  padding: 10px 14px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 6px;
+  font-size: 12.5px; color: var(--muted);
+}
+.chip { background: var(--bg); border: 1px solid var(--rule); padding: 2px 9px; border-radius: 999px; color: var(--ink-2); }
+
+/* Sections */
+section.blk { padding: clamp(40px, 6vw, 72px) 0; border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); }
+.sec-head { max-width: 68ch; margin-bottom: 28px; }
+h2 { font-size: clamp(24px, 3vw, 34px); letter-spacing: -.02em; margin: 0 0 8px; }
+.sec-head p { margin: 0; color: var(--ink-2); }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 16px;
+  padding: 20px; display: flex; flex-direction: column; gap: 8px;
+}
+.card .tag { font-size: 12px; font-weight: 700; color: var(--trail-ink); text-transform: uppercase; letter-spacing: .04em; }
+.card h3 { margin: 0; font-size: 18px; }
+.card p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+
+.compare {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--rule); }
+tr:last-child td { border-bottom: none; }
+th { background: color-mix(in srgb, var(--bg) 55%, var(--surface)); color: var(--muted); font-weight: 600; font-size: 13px; }
+.ok-mark { color: var(--ok); font-weight: 700; }
+
+pre {
+  background: #101620; color: #dbe5f2; padding: 16px 18px; border-radius: 14px;
+  overflow-x: auto; font: 400 13.5px/1.6 "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  border: 1px solid #263142; margin: 12px 0 0;
+}
+
+.changelog {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 20px 24px;
+  font-size: 14.5px; color: var(--ink-2); max-height: 360px; overflow-y: auto;
+}
+.changelog h3 { color: var(--ink); margin: 14px 0 6px; font-size: 16px; }
+.changelog h3:first-child { margin-top: 0; }
+.changelog ul { margin: 4px 0 10px; padding-left: 20px; }
+
+footer {
+  padding: 36px 0 48px; border-top: 1px solid var(--rule);
+  color: var(--muted); font-size: 13.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+}
+footer a { color: var(--ink-2); text-decoration: none; }
+footer a:hover { color: var(--trail-ink); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr 1fr; }
+  .nav { display: none; }
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#top"><img src="/icon.svg" alt="">Mousetroke</a>
+    <nav class="nav">
+      <a href="#enhancements" data-i18n="nav_enh">Fork 增强</a>
+      <a href="#features" data-i18n="nav_feat">核心特性</a>
+      <a href="#install" data-i18n="nav_inst">构建与安装</a>
+      <a href="#changelog" data-i18n="nav_log">更新日志</a>
+    </nav>
+    <div class="tools">
+      <button class="icon-btn" id="langBtn" type="button">EN</button>
+      <button class="icon-btn" id="themeBtn" type="button">◐</button>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+  <section class="hero">
+    <div>
+      <div class="badge"><span class="dot"></span><span data-i18n="badge">SsuJojo Fork · 基于 eiaao/mousetroke v0.4.17 · MIT</span></div>
+      <h1 data-i18n="h1">按住右键，画一笔。</h1>
+      <p class="lead" data-i18n="lead">免费开源的 Rust 全局鼠标手势软件，空闲常驻内存仅约 16 MB（工作集可回落至 1–2 MB）。本 Fork 专注无缝迁移 MouseInc：一键导入配置、64 点曲线识别、隐藏到托盘、管理员静默自启、0ms 即时文字反馈与 Ping 防注入保护。</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/SsuJojo/mousetroke" target="_blank" rel="noopener" data-i18n="cta_repo">GitHub 仓库</a>
+        <a class="btn" href="https://github.com/SsuJojo/mousetroke/releases" target="_blank" rel="noopener" data-i18n="cta_dl">Releases 下载</a>
+        <a class="btn" href="https://github.com/eiaao/mousetroke" target="_blank" rel="noopener" data-i18n="cta_up">上游 eiaao/mousetroke</a>
+      </div>
+      <div class="meta">
+        <span>Windows 10/11 (x64)</span>
+        <span>Rust + Tauri 2</span>
+        <span data-i18n="meta_ram">~16 MB 内存 · 零遥测</span>
+      </div>
+    </div>
+
+    <div class="pad-card">
+      <div class="pad-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span data-i18n="pad_title">在线手势画板（按住左键或右键拖动）</span>
+        <span id="padStatus">Ready</span>
+      </div>
+      <div class="pad-wrap" id="padWrap">
+        <canvas id="padCanvas"></canvas>
+        <div class="pad-hint" id="padHint" data-i18n="pad_hint">在这里按住鼠标拖动试试：<br>← 后退 · → 前进 · ↓→ 关标签 · ↗ 最大化 · ↙ 最小化 · P / C</div>
+        <div class="pad-label" id="padLabel"></div>
+      </div>
+      <div class="pad-foot">
+        <span class="chip">← 后退</span>
+        <span class="chip">→ 前进</span>
+        <span class="chip">↓→ 关闭标签</span>
+        <span class="chip">↗ 最大化</span>
+        <span class="chip">↙ 最小化</span>
+        <span class="chip">↑→↓← P / Ping</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="enhancements" class="blk">
+    <div class="sec-head">
+      <h2 data-i18n="enh_h2">本 Fork 专属增强</h2>
+      <p data-i18n="enh_p">在保留上游 Rust + Tauri 极简架构的基础上，专门补齐了 MouseInc 重度用户的日常刚需。</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <span class="tag">Importer</span>
+        <h3 data-i18n="e1_t">MouseInc.json 一键导入</h3>
+        <p data-i18n="e1_p">内置原生 Rust <code>mouseinc.rs</code> 与设置界面入口，完整转换手势库、应用分组、排除名单、边缘滚轮、触发角与外观参数，并修正单位格 <code>50</code> 整除截断问题。</p>
+      </article>
+      <article class="card">
+        <span class="tag">Recognition</span>
+        <h3 data-i18n="e2_t">64 点曲线 Shape 模板</h3>
+        <p data-i18n="e2_p">导入顶点数 ≥ 5 的复杂手势（如 <code>P</code>、<code>M</code>、<code>C</code>、<code>O</code>、<code>S</code>、<code>SQUARE</code>）自动转为 64 点归一化曲线模板，画圆弧也能像 MouseInc 一样丝滑命中。</p>
+      </article>
+      <article class="card">
+        <span class="tag">Window</span>
+        <h3 data-i18n="e3_t">隐藏窗口到托盘</h3>
+        <p data-i18n="e3_p">新增 <code>WindowOpKind::HideToTray</code>，托盘右键菜单动态列出已隐藏窗口并支持单项或全部恢复；退出程序时自动全部恢复，绝不丢窗口。</p>
+      </article>
+      <article class="card">
+        <span class="tag">Startup</span>
+        <h3 data-i18n="e4_t">可选管理员静默自启</h3>
+        <p data-i18n="e4_p">普通模式走 <code>HKCU\...\Run</code>，管理员模式创建 <code>/SC ONLOGON /RL HIGHEST</code> 计划任务，登录无 UAC 弹窗即可在管理员窗口中使用手势，带 5 秒缓存。</p>
+      </article>
+      <article class="card">
+        <span class="tag">UX</span>
+        <h3 data-i18n="e5_t">0ms 即时文字反馈</h3>
+        <p data-i18n="e5_p">取消 300ms 停留限制，支持 <code>hold_ms = 0</code> 松手瞬间消失；关闭箭头时拖动即实时显示动作名或「未识别」，并移除涂鸦超长彩蛋弹窗。</p>
+      </article>
+      <article class="card">
+        <span class="tag">Safety</span>
+        <h3 data-i18n="e6_t">可见控制台 + Ping 防注入</h3>
+        <p data-i18n="e6_p"><code>cmd.exe</code> / <code>powershell.exe</code> 走 <code>ShellExecute("open")</code> 正常弹出可见窗口；<code>cmd /k ping</code> 自动提取纯 host 并拦截 shell 元字符。</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="features" class="blk">
+    <div class="sec-head">
+      <h2 data-i18n="feat_h2">与上游对比</h2>
+      <p data-i18n="feat_p">保留上游全部核心优势，无侵入式叠加 MouseInc 迁移体验。</p>
+    </div>
+    <div class="compare">
+      <table>
+        <thead>
+          <tr><th data-i18n="th_item">功能</th><th>eiaao/mousetroke</th><th>SsuJojo/mousetroke</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-i18n="td1">Rust 引擎 + Tauri 2 设置界面（~16 MB）</td><td class="ok-mark">✓</td><td class="ok-mark">✓</td></tr>
+          <tr><td data-i18n="td2">截图 / 贴图 / 取色 / OCR / Lua / WebDAV</td><td class="ok-mark">✓</td><td class="ok-mark">✓</td></tr>
+          <tr><td data-i18n="td3">MouseInc.json 原生导入 + Shape 曲线模板</td><td>—</td><td class="ok-mark">✓</td></tr>
+          <tr><td data-i18n="td4">隐藏窗口到托盘（<code>HideToTray</code> + 自动恢复）</td><td>—</td><td class="ok-mark">✓</td></tr>
+          <tr><td data-i18n="td5">管理员静默开机自启（计划任务 <code>/RL HIGHEST</code>）</td><td>—</td><td class="ok-mark">✓</td></tr>
+          <tr><td data-i18n="td6"><code>0ms</code> 松手即消失 + 无箭头实时动作/未识别提示</td><td>—</td><td class="ok-mark">✓</td></tr>
+          <tr><td data-i18n="td7">可见 cmd 窗口 + <code>ping</code> 参数防注入校验</td><td>—</td><td class="ok-mark">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="install" class="blk">
+    <div class="sec-head">
+      <h2 data-i18n="inst_h2">从源码构建</h2>
+      <p data-i18n="inst_p">Windows 上需要 Rust (stable MSVC)、Node.js 22+ 与 Python 3。</p>
+    </div>
+    <pre><code>git clone https://github.com/SsuJojo/mousetroke.git
+cd mousetroke
+scripts\build.cmd
+cargo test -p mousetroke-core mouseinc</code></pre>
+  </section>
+
+  <section id="changelog" class="blk">
+    <div class="sec-head">
+      <h2 data-i18n="log_h2">更新日志</h2>
+      <p data-i18n="log_p">直接读取本仓库 <code>main</code> 分支的 <code>CHANGELOG.md</code>。</p>
+    </div>
+    <div class="changelog" id="changelogBox">Loading changelog…</div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>© 2026 <a href="https://github.com/SsuJojo/mousetroke" target="_blank" rel="noopener">SsuJojo/mousetroke</a> · MIT License</span>
+  <span>Based on <a href="https://github.com/eiaao/mousetroke" target="_blank" rel="noopener">eiaao/mousetroke</a> · Hosted on Cloudflare Workers</span>
+</footer>
+
+<script>
+const I18N = {
+  zh: {
+    nav_enh: "Fork 增强", nav_feat: "核心特性", nav_inst: "构建与安装", nav_log: "更新日志",
+    badge: "SsuJojo Fork · 基于 eiaao/mousetroke v0.4.17 · MIT",
+    h1: "按住右键，画一笔。",
+    lead: "免费开源的 Rust 全局鼠标手势软件，空闲常驻内存仅约 16 MB（工作集可回落至 1–2 MB）。本 Fork 专注无缝迁移 MouseInc：一键导入配置、64 点曲线识别、隐藏到托盘、管理员静默自启、0ms 即时文字反馈与 Ping 防注入保护。",
+    cta_repo: "GitHub 仓库", cta_dl: "Releases 下载", cta_up: "上游 eiaao/mousetroke",
+    meta_ram: "~16 MB 内存 · 零遥测",
+    pad_title: "在线手势画板（按住左键或右键拖动）",
+    pad_hint: "在这里按住鼠标拖动试试：<br>← 后退 · → 前进 · ↓→ 关标签 · ↗ 最大化 · ↙ 最小化 · P / C",
+    enh_h2: "本 Fork 专属增强", enh_p: "在保留上游 Rust + Tauri 极简架构的基础上，专门补齐了 MouseInc 重度用户的日常刚需。",
+    e1_t: "MouseInc.json 一键导入",
+    e1_p: "内置原生 Rust mouseinc.rs 与设置界面入口，完整转换手势库、应用分组、排除名单、边缘滚轮、触发角与外观参数，并修正单位格 50 整除截断问题。",
+    e2_t: "64 点曲线 Shape 模板",
+    e2_p: "导入顶点数 ≥ 5 的复杂手势（如 P、M、C、O、S、SQUARE）自动转为 64 点归一化曲线模板，画圆弧也能像 MouseInc 一样丝滑命中。",
+    e3_t: "隐藏窗口到托盘",
+    e3_p: "新增 WindowOpKind::HideToTray，托盘右键菜单动态列出已隐藏窗口并支持单项或全部恢复；退出程序时自动全部恢复，绝不丢窗口。",
+    e4_t: "可选管理员静默自启",
+    e4_p: "普通模式走 HKCU\\...\\Run，管理员模式创建 /SC ONLOGON /RL HIGHEST 计划任务，登录无 UAC 弹窗即可在管理员窗口中使用手势，带 5 秒缓存。",
+    e5_t: "0ms 即时文字反馈",
+    e5_p: "取消 300ms 停留限制，支持 hold_ms = 0 松手瞬间消失；关闭箭头时拖动即实时显示动作名或「未识别」，并移除涂鸦超长彩蛋弹窗。",
+    e6_t: "可见控制台 + Ping 防注入",
+    e6_p: "cmd.exe / powershell.exe 走 ShellExecute(\"open\") 正常弹出可见窗口；cmd /k ping 自动提取纯 host 并拦截 shell 元字符。",
+    feat_h2: "与上游对比", feat_p: "保留上游全部核心优势，无侵入式叠加 MouseInc 迁移体验。",
+    th_item: "功能",
+    td1: "Rust 引擎 + Tauri 2 设置界面（~16 MB）",
+    td2: "截图 / 贴图 / 取色 / OCR / Lua / WebDAV",
+    td3: "MouseInc.json 原生导入 + Shape 曲线模板",
+    td4: "隐藏窗口到托盘（HideToTray + 自动恢复）",
+    td5: "管理员静默开机自启（计划任务 /RL HIGHEST）",
+    td6: "0ms 松手即消失 + 无箭头实时动作/未识别提示",
+    td7: "可见 cmd 窗口 + ping 参数防注入校验",
+    inst_h2: "从源码构建", inst_p: "Windows 上需要 Rust (stable MSVC)、Node.js 22+ 与 Python 3。",
+    log_h2: "更新日志", log_p: "直接读取本仓库 main 分支的 CHANGELOG.md。",
+    unknown: "未识别"
+  },
+  en: {
+    nav_enh: "Enhancements", nav_feat: "Compare", nav_inst: "Build", nav_log: "Changelog",
+    badge: "SsuJojo Fork · Based on eiaao/mousetroke v0.4.17 · MIT",
+    h1: "Hold right-click. Draw.",
+    lead: "Free, open-source global mouse gesture engine in Rust (~16 MB RAM, trims down to 1–2 MB idle). This fork focuses on seamless MouseInc migration: native JSON importer, 64-point Shape curve matching, HideToTray, elevated autostart, 0ms instant labels, and ping command sanitization.",
+    cta_repo: "GitHub Repo", cta_dl: "Releases", cta_up: "Upstream eiaao/mousetroke",
+    meta_ram: "~16 MB RAM · No telemetry",
+    pad_title: "Interactive Gesture Pad (drag with left or right button)",
+    pad_hint: "Hold and drag here:<br>← Back · → Forward · ↓→ Close Tab · ↗ Maximize · ↙ Minimize · P / C",
+    enh_h2: "Fork Enhancements", enh_p: "Built on top of the clean Rust + Tauri architecture with focused MouseInc-migration upgrades.",
+    e1_t: "MouseInc.json Importer",
+    e1_p: "Native Rust mouseinc.rs module and Settings UI entry converting gestures, app groups, excludes, wheel edges, hot corners, and appearance settings with unit-grid normalization.",
+    e2_t: "64-point Shape Matching",
+    e2_p: "Complex gestures with ≥ 5 vertices (P, M, C, O, S, SQUARE) automatically become normalized Shape templates so rounded arcs match naturally.",
+    e3_t: "Hide Window to Tray",
+    e3_p: "Adds WindowOpKind::HideToTray with per-window and Restore All items in the tray menu, plus automatic restoration on exit.",
+    e4_t: "Optional Admin Autostart",
+    e4_p: "Standard Run key or elevated scheduled task (/SC ONLOGON /RL HIGHEST) with no UAC prompt at logon and a 5s query cache.",
+    e5_t: "0ms Instant Label",
+    e5_p: "Allows hold_ms = 0 so labels clear instantly on release, shows live action names (or Unrecognized) without arrow clutter, and disables the scribble easter-egg popup.",
+    e6_t: "Visible Console & Ping Guard",
+    e6_p: "Launches cmd.exe / powershell.exe visibly via ShellExecute(\"open\") and strips/validates hostnames for cmd /k ping against shell metacharacters.",
+    feat_h2: "Upstream Comparison", feat_p: "All upstream features kept intact, plus focused Windows ergonomics.",
+    th_item: "Feature",
+    td1: "Rust engine + Tauri 2 settings (~16 MB)",
+    td2: "Screenshot / Pin / Color / OCR / Lua / WebDAV",
+    td3: "Native MouseInc.json importer + Shape templates",
+    td4: "Hide window to tray (HideToTray + auto restore)",
+    td5: "Elevated silent autostart (scheduled task)",
+    td6: "0ms release clear + live label without arrows",
+    td7: "Visible console launch + ping injection guard",
+    inst_h2: "Build from source", inst_p: "Requires Rust (stable MSVC), Node.js 22+, and Python 3 on Windows.",
+    log_h2: "Changelog", log_p: "Fetched live from CHANGELOG.md on this repository's main branch.",
+    unknown: "Unrecognized"
+  }
+};
+
+let lang = (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+function applyLang() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.getElementById("langBtn").textContent = lang === "zh" ? "EN" : "中文";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.getAttribute("data-i18n");
+    if (I18N[lang][k] !== undefined) el.innerHTML = I18N[lang][k];
+  });
+}
+document.getElementById("langBtn").addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; applyLang(); });
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const isDark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+});
+applyLang();
+
+// Interactive Gesture Pad
+const wrap = document.getElementById("padWrap");
+const canvas = document.getElementById("padCanvas");
+const ctx = canvas.getContext("2d");
+const hint = document.getElementById("padHint");
+const labelEl = document.getElementById("padLabel");
+const statusEl = document.getElementById("padStatus");
+
+function resize() {
+  const r = wrap.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener("resize", resize);
+
+const GESTURES = [
+  { seq: "L", zh: "后退", en: "Back" },
+  { seq: "R", zh: "前进", en: "Forward" },
+  { seq: "U", zh: "复制 / 顶部", en: "Copy / Top" },
+  { seq: "D", zh: "粘贴 / 底部", en: "Paste / Bottom" },
+  { seq: "DR", zh: "关闭标签 / 窗口", en: "Close Tab / Window" },
+  { seq: "DL", zh: "关闭同类窗口", en: "Close Similar" },
+  { seq: "RD", zh: "隐藏到托盘", en: "Hide to Tray" },
+  { seq: "UR", zh: "最大化", en: "Maximize" },
+  { seq: "DU", zh: "刷新", en: "Refresh" },
+  { seq: "UD", zh: "强制刷新", en: "Hard Refresh" },
+  { seq: "URDL", zh: "P · Ping 选中地址", en: "P · Ping Selection" },
+  { seq: "LDR", zh: "C · 计算器", en: "C · Calculator" },
+];
+
+function dirOf(dx, dy) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (Math.hypot(dx, dy) < 18) return null;
+  if (ax > ay * 1.15) return dx > 0 ? "R" : "L";
+  if (ay > ax * 1.15) return dy > 0 ? "D" : "U";
+  return null;
+}
+
+function classify(pts) {
+  if (pts.length < 3) return null;
+  const dirs = [];
+  let ax = pts[0].x, ay = pts[0].y;
+  for (let i = 1; i < pts.length; i++) {
+    const d = dirOf(pts[i].x - ax, pts[i].y - ay);
+    if (d) {
+      if (dirs[dirs.length - 1] !== d) dirs.push(d);
+      ax = pts[i].x; ay = pts[i].y;
+    }
+  }
+  const dx = pts[pts.length - 1].x - pts[0].x;
+  const dy = pts[pts.length - 1].y - pts[0].y;
+  if (dirs.length === 1 && Math.abs(dx) > 25 && Math.abs(dy) > 25) {
+    if (dx > 0 && dy < 0) return { zh: "最大化", en: "Maximize" };
+    if (dx < 0 && dy > 0) return { zh: "最小化", en: "Minimize" };
+  }
+  const seq = dirs.join("");
+  const found = GESTURES.find((g) => g.seq === seq);
+  if (found) return found;
+  if (dirs.length >= 2) return { zh: I18N.zh.unknown, en: I18N.en.unknown, miss: true };
+  return null;
+}
+
+let drawing = false, pts = [];
+function drawPath() {
+  const r = wrap.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  if (pts.length < 2) return;
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--trail").trim() || "#0098d9";
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+}
+
+wrap.addEventListener("contextmenu", (e) => e.preventDefault());
+wrap.addEventListener("pointerdown", (e) => {
+  drawing = true; pts = [];
+  const r = wrap.getBoundingClientRect();
+  pts.push({ x: e.clientX - r.left, y: e.clientY - r.top });
+  hint.style.opacity = "0";
+  wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener("pointermove", (e) => {
+  if (!drawing) return;
+  const r = wrap.getBoundingClientRect();
+  pts.push({ x: e.clientX - r.left, y: e.clientY - r.top });
+  drawPath();
+  const res = classify(pts);
+  if (res) {
+    labelEl.textContent = res[lang];
+    labelEl.classList.add("show");
+    statusEl.textContent = res[lang];
+  }
+});
+function endDraw() {
+  if (!drawing) return;
+  drawing = false;
+  labelEl.classList.remove("show");
+  const r = wrap.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  hint.style.opacity = "1";
+}
+wrap.addEventListener("pointerup", endDraw);
+wrap.addEventListener("pointercancel", endDraw);
+
+// Load Changelog live from fork
+fetch("https://raw.githubusercontent.com/SsuJojo/mousetroke/main/CHANGELOG.md")
+  .then((r) => r.ok ? r.text() : Promise.reject())
+  .then((md) => {
+    const lines = md.split(/\r?\n/).slice(0, 60);
+    let html = "", inUl = false;
+    for (const line of lines) {
+      if (line.startsWith("## ")) {
+        if (inUl) { html += "</ul>"; inUl = false; }
+        html += `<h3>${line.slice(3).replace(/</g, "&lt;")}</h3>`;
+      } else if (line.startsWith("- ")) {
+        if (!inUl) { html += "<ul>"; inUl = true; }
+        html += `<li>${line.slice(2).replace(/</g, "&lt;")}</li>`;
+      }
+    }
+    if (inUl) html += "</ul>";
+    document.getElementById("changelogBox").innerHTML = html || "<p>No entries.</p>";
+  })
+  .catch(() => {
+    document.getElementById("changelogBox").innerHTML = '<p><a href="https://github.com/SsuJojo/mousetroke/blob/main/CHANGELOG.md" target="_blank" rel="noopener">View CHANGELOG.md on GitHub →</a></p>';
+  });
+</script>
+</body>
+</html>
