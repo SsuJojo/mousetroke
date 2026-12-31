@@ -771,6 +771,8 @@ pub fn hide_window_to_tray(hwnd: HWND) {
             }
         }
         crate::log!("已隐藏窗口到托盘: {title} (0x{:X})", key as usize);
+        let short: String = title.chars().take(24).collect();
+        crate::engine::push_toast(format!("已隐藏: {short}，右键托盘可恢复"), 2000); // i18n:allow Windows tray hidden window toast
     }
 }
 
