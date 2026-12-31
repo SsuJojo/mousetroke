@@ -1101,7 +1101,9 @@ impl Config {
                 Err(error) => Ok((Self::builtin(), Some(format!("解析 {} 失败: {error}", path.display())))), // i18n:allow 配置损坏时的诊断信息
             };
         }
-        let cfg = Self::builtin_installed(installed);
+        // Fork default: new installs start directly from the bundled presets/config.json
+        let cfg = Self::from_json(include_str!("../../../presets/config.json"))
+            .unwrap_or_else(|_| Self::builtin_installed(installed));
         let saved = cfg.save_live(path).err();
         Ok((cfg, saved))
     }
